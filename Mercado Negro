@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shop PF Pack & Tienda Legal</title>
+    <style>
+        :root {
+            --bg-color: #0a0f1d;
+            --card-bg: #141b2d;
+            --text-color: #ffffff;
+            --accent-gold: #ffcc00;
+            --accent-blue: #00ccff;
+            --danger: #ff4d4d;
+            --success: #2ecc71;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 2px solid var(--accent-blue);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        h1 { color: var(--accent-gold); margin: 0; font-size: 2.5rem; }
+        
+        .user-stats {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 15px;
+            font-size: 1.2rem;
+        }
+
+        .stat-box {
+            background: rgba(255,255,255,0.1);
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .admin-toggle {
+            background: #34495e;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            float: right;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            border: 2px solid #232d42;
+            position: relative;
+            transition: transform 0.2s;
+        }
+
+        .card:hover { transform: translateY(-5px); }
+
+        .tag {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #8e44ad;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+        }
+
+        .price-tag { color: var(--accent-gold); font-weight: bold; font-size: 1.3rem; }
+        .pf-tag { color: var(--accent-blue); font-weight: bold; }
+        .stock-tag { color: #aaa; font-size: 0.9rem; }
+
+        button.buy-btn {
+            background-color: var(--accent-blue);
+            color: #000;
+            border: none;
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        button.buy-btn:disabled { background-color: #555; cursor: not-allowed; color: #888; }
+
+        /* Panel Admin */
+        .admin-fields { display: none; margin-top: 15px; border-top: 1px dashed #555; padding-top: 15px; }
+        .admin-fields input {
+            width: 70px; background: #222; color: white; border: 1px solid #444;
+            padding: 4px; margin: 2px; border-radius: 4px;
+        }
+        .admin-mode .admin-fields { display: block; }
+        .admin-mode .buy-btn { display: none; }
+    </style>
+</head>
+<body>
+
+    <button class="admin-toggle" onclick="toggleAdmin()">⚙️ Modo Admin</button>
+
+    <header>
+        <h1>TIENDA POKÉMON LOCKE</h1>
+        <div class="user-stats">
+            <div class="stat-box">🎒 Mis Pokédólares: <span id="player-money" style="color: var(--accent-gold);">10,000</span> P₠</div>
+            <div class="stat-box">⭐ Mis PF: <span id="player-pf" style="color: var(--accent-blue);">0</span> PF</div>
+        </div>
+    </header>
+
+    <div class="grid" id="shop-grid"></div>
+
+<script>
+// Base de datos inicial de tus objetos y packs
+let productos = [
+    { id: 1, tipo: 'Objeto', nombre: 'Hierro', precio: 1000, pf: 2, stock: 10 },
+    { id: 2, tipo: 'Objeto', nombre: 'Proteína', precio: 1000, pf: 2, stock: 10 },
+    { id: 3, tipo: 'Objeto', nombre: 'X Defensa', precio: 600, pf: 2, stock: 6 },
+    { id: 4, tipo: 'Objeto', nombre: 'Banda Focus', precio: 2500, pf: 3, stock: 4 },
+    { id: 5, tipo: 'Pack', nombre: 'Pack Supervivencia', precio: 460, pf: 7, stock: 3, desc: '3 Baya Oran + 3 Baya Atania' },
+    { id: 6, tipo: 'Pack', nombre: 'Pack "Segundo Intento"', precio: 2800, pf: 6, stock: 2, desc: '1 Banda Focus + 1 Hierro' }
+];
+
+let jugador = { dinero: 10000, pf: 0 };
+let modoAdmin = false;
+
+function renderShop() {
+    const grid = document.getElementById('shop-grid');
+    grid.innerHTML = '';
+
+    productos.forEach(p => {
+        const card = document.createElement('div');
+        card.className = `card ${modoAdmin ? 'admin-mode' : ''}`;
+        
+        card.innerHTML = `
+            <span class="tag" style="background: ${p.tipo === 'Pack' ? '#d35400' : '#27ae60'}">${p.tipo}</span>
+            <h3>${p.nombre}</h3>
+            <p style="font-size:0.9rem; color:#bbb;">${p.desc || 'Objeto individual para el Locke.'}</p>
+            <div style="margin: 10px 0;">
+                <div class="price-tag">P₠ ${p.precio.toLocaleString()}</div>
+                <div class="pf-tag">+${p.pf} PF</div>
+                <div class="stock-tag">Stock disponible: <strong>${p.stock}</strong></div>
+            </div>
+            
+            <button class="buy-btn" ${p.stock <= 0 || jugador.dinero < p.precio ? 'disabled' : ''} onclick="comprar(${p.id})">
+                ${p.stock <= 0 ? 'AGOTADO' : 'COMPRAR'}
+            </button>
+
+            <div class="admin-fields">
+                <label>Precio: <input type="number" value="${p.precio}" onchange="updateProd(${p.id}, 'precio', this.value)"></label><br>
+                <label>Stock: <input type="number" value="${p.stock}" onchange="updateProd(${p.id}, 'stock', this.value)"></label><br>
+                <label>PF: <input type="number" value="${p.pf}" onchange="updateProd(${p.id}, 'pf', this.value)"></label>
+            </div>
+        `;
+        grid.appendChild(card);
+    });
+
+    document.getElementById('player-money').innerText = jugador.dinero.toLocaleString();
+    document.getElementById('player-pf').innerText = jugador.pf;
+}
+
+function comprar(id) {
+    const prod = productos.find(p => p.id === id);
+    if(prod && prod.stock > 0 && jugador.dinero >= prod.precio) {
+        prod.stock--;
+        jugador.dinero -= prod.precio;
+        jugador.pf += prod.pf;
+        alert(`¡Compraste ${prod.nombre}! Gañaste +${prod.pf} PF.`);
+        renderShop();
+    }
+}
+
+function toggleAdmin() {
+    modoAdmin = !modoAdmin;
+    document.body.classList.toggle('admin-body', modoAdmin);
+    renderShop();
+}
+
+function updateProd(id, campo, valor) {
+    const prod = productos.find(p => p.id === id);
+    if(prod) {
+        prod[campo] = parseInt(valor) || 0;
+        renderShop();
+    }
+}
+
+// Carga inicial
+renderShop();
+</script>
+</body>
+</html>
